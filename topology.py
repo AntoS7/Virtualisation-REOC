@@ -59,11 +59,67 @@ def create_topology():
     rapi1.start()
 
     #info('*** Adding docker containers\n')
-    server = net.addDocker('server', ip='10.0.0.5', dimage='server:latest')
-    gi = net.addDocker('gi', ip='10.0.0.4', dimage='gateway_int:latest')##vérification de l'ip nécessaire
-    zone1 = net.addDocker('zone1', ip='10.0.0.1', dimage='zone:latest')
-    zone2 = net.addDocker('zone2', ip='10.0.0.2', dimage='zone:latest')
-    zone3 = net.addDocker('zone3', ip='10.0.0.3', dimage='zone:latest')
+    server = net.addDocker('server', ip='10.0.0.5', dimage='server:latest',
+        environment={
+            'IP_local': '10.0.0.5',
+            'PORT_local': '8000',
+            'NAME_local': 'server',
+            'IP_REMOTE': '10.0.0.5',
+            'PORT_remote': '8000',
+            'NAME': 'zone1',
+            'PERIOD': '5000'
+        })
+    gi = net.addDocker('gi', ip='10.0.0.4', dimage='gateway_int:latest', ##vérification de l'ip nécessaire
+        environment={
+            'IP_local': '10.0.0.4',
+            'PORT_local': '8001',
+            'NAME_local': 'gi',
+            'IP_REMOTE': '10.0.0.5',
+            'PORT_remote': '8000',
+            'NAME_REMOTE': 'server'
+        })
+    zone1 = net.addDocker('zone1', ip='10.0.0.1', dimage='zone:latest',
+        environment={
+            'IP_local': '10.0.0.1',
+            'PORT_local_gt': '8001',
+            'NAME_local_gt': 'zone1',
+            'IP_REMOTE': '10.0.0.4',
+            'PORT_remote_gt': '8001',
+            'NAME_REMOTE_gt': 'gi',
+            'PORT_local_d': '8002',
+            'NAME_local_d': 'zone1',
+            'PORT_remote_d': '8001',
+            'NAME_REMOTE_d': 'gi',
+            'PERIOD': '5000'
+        })
+    zone2 = net.addDocker('zone2', ip='10.0.0.2', dimage='zone:latest',
+        environment={
+            'IP_local': '10.0.0.2',
+            'PORT_local_gt': '8001',
+            'NAME_local_gt': 'zone2',
+            'IP_REMOTE': '10.0.0.4',
+            'PORT_remote_gt': '8001',
+            'NAME_REMOTE_gt': 'gi',
+            'PORT_local_d': '8002',
+            'NAME_local_d': 'zone2',
+            'PORT_remote_d': '8001',
+            'NAME_REMOTE_d': 'gi',
+            'PERIOD': '5000'
+        })
+    zone3 = net.addDocker('zone3', ip='10.0.0.3', dimage='zone:latest',
+        environment={
+            'IP_local': '10.0.0.3',
+            'PORT_local_gt': '8001',
+            'NAME_local_gt': 'zone3',
+            'IP_REMOTE': '10.0.0.4',
+            'PORT_remote_gt': '8001',
+            'NAME_REMOTE_gt': 'gi',
+            'PORT_local_d': '8002',
+            'NAME_local_d': 'zone3',
+            'PORT_remote_d': '8001',
+            'NAME_REMOTE_d': 'gi',
+            'PERIOD': '5000'
+        })
 
     #info('*** Adding switch\n')
     s1 = net.addSwitch('s1')
