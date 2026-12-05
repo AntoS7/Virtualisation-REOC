@@ -2,6 +2,8 @@ FROM python:alpine
 
 RUN apk add --update --no-cache \
         bash \
+        nodejs \
+        npm \
         tcpdump \
         iperf \
         busybox-extras \
