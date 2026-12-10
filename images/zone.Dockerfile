@@ -13,8 +13,8 @@ RUN apk add --update --no-cache \
 WORKDIR /app/
 COPY js/gateway.js /app/
 COPY js/device.js /app/
-RUN npm install express request yargs systeminformation
+RUN npm install express request yargs@17.7.2 systeminformation
 
-ENV VIM_EMU_CMD="node gateway.js --local_ip \$IP_local --local_port \$PORT_local_gt --local_name \$NAME_local_gt --remote_ip \$IP_REMOTE --remote_port \$PORT_remote_gt --remote_name \$NAME_REMOTE_gt & node device.js --local_ip \$IP_local --local_port \$PORT_local_d --local_name \$NAME_local_d --remote_ip \$IP_REMOTE --remote_port \$PORT_remote_d --remote_name \$NAME_REMOTE_d --send_period \$PERIOD"
+ENV VIM_EMU_CMD="node gateway.js --local_ip \$IP_local_gateway --local_port \$PORT_local_gateway --local_name \$NAME_local_gateway --remote_ip \$IP_REMOTE_gi --remote_port \$PORT_remote_gi --remote_name \$NAME_REMOTE_gi & until wget -q -O /dev/null http://127.0.0.1:\$PORT_local_gateway/ping; do sleep 0.2; done; node device.js --local_ip \$IP_local_device --local_port \$PORT_local_device --local_name \$NAME_local_device --remote_ip \$IP_REMOTE_gateway --remote_port \$PORT_remote_gateway --remote_name \$NAME_REMOTE_gateway --send_period \$PERIOD_device"
 
 CMD /bin/bash

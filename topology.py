@@ -24,6 +24,7 @@
 # acknowledge the contributions of their colleagues of the SONATA
 # partner consortium (www.sonata-nfv.eu).
 import logging
+import time
 from mininet.log import setLogLevel
 from emuvim.dcemulator.net import DCNetwork
 from emuvim.api.rest.rest_api_endpoint import RestApiEndpoint
@@ -41,6 +42,29 @@ logging.getLogger('api.openstack.heat').setLevel(logging.DEBUG)
 logging.getLogger('api.openstack.heat.parser').setLevel(logging.DEBUG)
 logging.getLogger('api.openstack.glance').setLevel(logging.DEBUG)
 logging.getLogger('api.openstack.helper').setLevel(logging.DEBUG)
+
+
+def wait_for_http(node, port, path):
+    url = 'http://127.0.0.1:{}{}'.format(port, path)
+    for _ in range(50):
+        status = node.cmd(
+            'wget -q -O /dev/null {}; echo $?'.format(url)
+        ).strip()
+        output = node.cmd(
+            'wget -q -O /dev/null {}; '
+            'printf "\\n__HTTP_STATUS__%s__\\n" "$?"'.format(url)
+        )
+        if '__HTTP_STATUS__0__' in output:
+            return
+            
+    log = node.cmd('cat /tmp/node.js.log')
+    raise RuntimeError(
+        '{} did not answer at {}:\n{}'.format(node.name, url, log)
+    )
+
+
+def start_container_app(container):
+    container.cmd('bash -c "$VIM_EMU_CMD" >/tmp/node.js.log 2>&1 &')
 
 
 def create_topology():
@@ -61,64 +85,70 @@ def create_topology():
     #info('*** Adding docker containers\n')
     server = net.addDocker('server', ip='10.0.0.5', dimage='server:latest',
         environment={
-            'IP_local': '10.0.0.5',
-            'PORT_local': '8000',
-            'NAME_local': 'server',
-            'IP_REMOTE': '10.0.0.5',
-            'PORT_remote': '8000',
-            'NAME': 'zone1',
-            'PERIOD': '5000'
+            'IP_local_server': '10.0.0.5',
+            'PORT_local_server': '8000',
+            'NAME_local_server': 'server',
+            'IP_REMOTE_application': '10.0.0.5',
+            'PORT_remote_application': '8000',
+            'NAME_device_application': 'device_zone1',
+            'PERIOD_application': '5000'
         })
     gi = net.addDocker('gi', ip='10.0.0.4', dimage='gateway_int:latest', ##vérification de l'ip nécessaire
         environment={
-            'IP_local': '10.0.0.4',
-            'PORT_local': '8001',
-            'NAME_local': 'gi',
-            'IP_REMOTE': '10.0.0.5',
-            'PORT_remote': '8000',
-            'NAME_REMOTE': 'server'
+            'IP_local_gi': '10.0.0.4',
+            'PORT_local_gi': '8001',
+            'NAME_local_gi': 'gi',
+            'IP_REMOTE_server': '10.0.0.5',
+            'PORT_remote_server': '8000',
+            'NAME_REMOTE_server': 'server'
         })
     zone1 = net.addDocker('zone1', ip='10.0.0.1', dimage='zone:latest',
         environment={
-            'IP_local': '10.0.0.1',
-            'PORT_local_gt': '8001',
-            'NAME_local_gt': 'zone1',
-            'IP_REMOTE': '10.0.0.4',
-            'PORT_remote_gt': '8001',
-            'NAME_REMOTE_gt': 'gi',
-            'PORT_local_d': '8002',
-            'NAME_local_d': 'zone1',
-            'PORT_remote_d': '8001',
-            'NAME_REMOTE_d': 'gi',
-            'PERIOD': '5000'
+            'IP_local_gateway': '10.0.0.1',
+            'PORT_local_gateway': '8001',
+            'NAME_local_gateway': 'gateway_zone1',
+            'IP_REMOTE_gi': '10.0.0.4',
+            'PORT_remote_gi': '8001',
+            'NAME_REMOTE_gi': 'gi',
+            'IP_local_device': '10.0.0.1',
+            'PORT_local_device': '8002',
+            'NAME_local_device': 'device_zone1',
+            'IP_REMOTE_gateway': '10.0.0.1',
+            'PORT_remote_gateway': '8001',
+            'NAME_REMOTE_gateway': 'gateway_zone1',
+            'PERIOD_device': '5000'
         })
     zone2 = net.addDocker('zone2', ip='10.0.0.2', dimage='zone:latest',
         environment={
-            'IP_local': '10.0.0.2',
-            'PORT_local_gt': '8001',
-            'NAME_local_gt': 'zone2',
-            'IP_REMOTE': '10.0.0.4',
-            'PORT_remote_gt': '8001',
-            'NAME_REMOTE_gt': 'gi',
-            'PORT_local_d': '8002',
-            'NAME_local_d': 'zone2',
-            'PORT_remote_d': '8001',
-            'NAME_REMOTE_d': 'gi',
-            'PERIOD': '5000'
+            'IP_local_gateway': '10.0.0.2',
+            'PORT_local_gateway': '8001',
+            'NAME_local_gateway': 'gateway_zone2',
+            'IP_REMOTE_gi': '10.0.0.4',
+            'PORT_remote_gi': '8001',
+            'NAME_REMOTE_gi': 'gi',
+            'IP_local_device': '10.0.0.2',
+            'PORT_local_device': '8002',
+            'NAME_local_device': 'device_zone2',
+            'IP_REMOTE_gateway': '10.0.0.2',
+            'PORT_remote_gateway': '8001',
+            'NAME_REMOTE_gateway': 'gateway_zone2',
+            'PERIOD_device': '5000'
         })
     zone3 = net.addDocker('zone3', ip='10.0.0.3', dimage='zone:latest',
         environment={
-            'IP_local': '10.0.0.3',
-            'PORT_local_gt': '8001',
-            'NAME_local_gt': 'zone3',
-            'IP_REMOTE': '10.0.0.4',
-            'PORT_remote_gt': '8001',
-            'NAME_REMOTE_gt': 'gi',
-            'PORT_local_d': '8002',
-            'NAME_local_d': 'zone3',
-            'PORT_remote_d': '8001',
-            'NAME_REMOTE_d': 'gi',
-            'PERIOD': '5000'
+            'IP_local_gateway': '10.0.0.3',
+            'PORT_local_gateway': '8001',
+            'NAME_local_gateway': 'gateway_zone3',
+            'IP_REMOTE_gi': '10.0.0.4',
+            'PORT_remote_gi': '8001',
+            'NAME_REMOTE_gi': 'gi',
+            'IP_local_device': '10.0.0.3',
+            'PORT_local_device': '8002',
+            'NAME_local_device': 'device_zone3',
+            'IP_REMOTE_gateway': '10.0.0.3',
+            'PORT_remote_gateway': '8001',
+            'NAME_REMOTE_gateway': 'gateway_zone3',
+            'PERIOD_device': '5000'
         })
 
     #info('*** Adding switch\n')
@@ -135,9 +165,25 @@ def create_topology():
     net.addLink(zone3,s1)
 
     net.start()
-    net.CLI()
-    # when the user types exit in the CLI, we stop the emulator
-    net.stop()
+    try:
+        start_container_app(server)
+        wait_for_http(server, 8000, '/ping')
+
+        start_container_app(gi)
+        wait_for_http(gi, 8001, '/ping')
+
+        for zone, device_name in (
+            (zone1, 'device_zone1'),
+            (zone2, 'device_zone2'),
+            (zone3, 'device_zone3')
+        ):
+            start_container_app(zone)
+            wait_for_http(zone, 8001, '/ping')
+            wait_for_http(server, 8000, '/device/{}'.format(device_name))
+
+        net.CLI()
+    finally:
+        net.stop()
 
 
 def main():
